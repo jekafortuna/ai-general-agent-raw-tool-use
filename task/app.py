@@ -12,30 +12,49 @@ from task.tools.users.search_users_tool import SearchUsersTool
 from task.tools.users.update_user_tool import UpdateUserTool
 from task.tools.users.user_client import UserClient
 from task.tools.web_search import WebSearchTool
+from dotenv import load_dotenv
 
-OPENAI_API_KEY = os.getenv('OPENAI_API_KEY')
+load_dotenv()
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
 
 def main():
-    #TODO:
-    # 1. Create UserClient
-    # 2. Create OpenAIClient with all tools (WebSearchTool, GetUserByIdTool, SearchUsersTool, CreateUserTool, UpdateUserTool, DeleteUserTool)
-    # 3. Create Conversation and add there first System message with SYSTEM_PROMPT (you need to write it in task.prompts#SYSTEM_PROMPT)
+    user_client = UserClient()
+
+    tools = [
+        WebSearchTool(open_ai_api_key=OPENAI_API_KEY),
+        GetUserByIdTool(user_client),
+        SearchUsersTool(user_client),
+        CreateUserTool(user_client),
+        UpdateUserTool(user_client),
+        DeleteUserTool(user_client)
+    ]
+
+    open_ai_client = OpenAIClient(model="gpt-4.1-nano", api_key=OPENAI_API_KEY, tools=tools)
+
+    conversation = Conversation()
+    conversation.add_message(Message(
+        role=Role.SYSTEM,
+        content=SYSTEM_PROMPT
+    ))
 
     print("Type your question or 'exit' to quit.")
     print("Sample:")
     print("Add Andrej Karpathy as a new user")
 
     while True:
-        user_input = input("> ").strip()
+        user_input = input("Insert your question> ").strip()
 
         if user_input.lower() == "exit":
             print("Exiting the chat. Goodbye!")
             break
-        #TODO:
-        # 1. Add User message to Conversation
-        # 2. Call OpenAIClient with conversation history
-        # 3. Add Assistant message to Conversation and print its content
 
+        conversation.add_message(Message(role=Role.USER, content=user_input))
+        result = open_ai_client.get_completion(conversation.get_messages())
+        conversation.add_message(result)
+
+        print(f"Assistant: {result.content}")
 
         print("=" * 100)
         print()
